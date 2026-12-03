@@ -1,0 +1,10 @@
+{
+  "name": "redlib",
+  "description": "Search and read Reddit through a redlib instance (self-hosted or public). Read-only.",
+  "version": "1.0.0",
+  "author": { "name": "nol166", "url": "https://github.com/nol166" },
+  "homepage": "https://github.com/nol166/redlib-skill",
+  "repository": "https://github.com/nol166/redlib-skill",
+  "license": "MIT",
+  "keywords": ["reddit", "redlib", "search"]
+}

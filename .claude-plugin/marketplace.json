@@ -1,0 +1,15 @@
+{
+  "name": "redlib-skill",
+  "description": "The redlib skill: search and read Reddit through a redlib instance. Read-only.",
+  "owner": {
+    "name": "nol166",
+    "url": "https://github.com/nol166"
+  },
+  "plugins": [
+    {
+      "name": "redlib",
+      "source": "./",
+      "description": "Search and read Reddit through a redlib instance (self-hosted or public). Read-only."
+    }
+  ]
+}

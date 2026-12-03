@@ -17,14 +17,36 @@ runtime check refuses any curl flag that would send a body or another method.
 
 ## Install
 
-Clone the repo once and symlink it into each agent's skills directory, so
-every agent uses the same copy:
+**Claude Code** (as a plugin; the skill shows up as `redlib:redlib`). Inside
+Claude Code:
+
+```
+/plugin install redlib --marketplace nol166/redlib-skill
+```
+
+or from a shell:
+
+```bash
+claude plugin marketplace add nol166/redlib-skill
+claude plugin install redlib@redlib-skill
+```
+
+**pi:**
+
+```bash
+pi install git:github.com/nol166/redlib-skill
+```
+
+**By hand, or to share one copy between agents:** clone the repo and symlink
+the skill folder into each agent's skills directory.
 
 ```bash
 git clone https://github.com/nol166/redlib-skill.git ~/code/redlib-skill
-ln -s ~/code/redlib-skill ~/.claude/skills/redlib        # Claude Code
-ln -s ~/code/redlib-skill ~/.pi/agent/skills/redlib      # pi
+ln -s ~/code/redlib-skill/skills/redlib ~/.claude/skills/redlib     # Claude Code
+ln -s ~/code/redlib-skill/skills/redlib ~/.pi/agent/skills/redlib   # pi
 ```
+
+## Point it at your instance
 
 Tell it where your instance is, in either of these places (the environment
 variable wins):
@@ -43,32 +65,23 @@ reach agents started from a desktop app or some terminal multiplexers.
 ## Use it directly
 
 ```bash
-python3 redlib.py search "unified memory bandwidth" -r LocalLLaMA --sort top -t week
-python3 redlib.py feed LocalLLaMA --sort new -n 20
-python3 redlib.py post https://www.reddit.com/r/LocalLLaMA/comments/<id>/<slug>/
+python3 skills/redlib/redlib.py search "unified memory bandwidth" -r LocalLLaMA --sort top -t week
+python3 skills/redlib/redlib.py feed LocalLLaMA --sort new -n 20
+python3 skills/redlib/redlib.py post https://www.reddit.com/r/LocalLLaMA/comments/<id>/<slug>/
 ```
 
 Add `--json` to any subcommand for machine-readable output.
 
 ## Public instances
 
-It works with a public instance as long as that instance lets scripts in.
-Pick one from the [instance list](https://github.com/redlib-org/redlib-instances)
-and set its `https://` URL as above. On 2026-12-03, of nine listed instances:
+It works with some of the instances on the
+[public instance list](https://github.com/redlib-org/redlib-instances), but
+not all. Many sit behind a bot check that blocks scripts, and Reddit
+rate-limits others. Your mileage may vary. When an instance fails, the
+script says why instead of printing "no results". Hosting your own is the
+reliable option; redlib is a single container.
 
-- 3 served feeds, search and posts;
-- 2 served feeds, but Reddit refused their search and post requests;
-- 4 sat behind a bot check (Anubis, go-away or Cloudflare) that blocks every
-  scripted client, this one included;
-- 1 did not answer.
-
-The script says which case you hit instead of printing "no results". A
-working public instance can stop working at any time when Reddit
-rate-limits it, so hosting your own is the reliable option. redlib is a
-single container.
-
-Please go easy on volunteer-run instances: this tool makes one request per
-command, so the load comes from how often your agent calls it.
+Please go easy on volunteer-run instances.
 
 ## Why curl and not urllib
 
