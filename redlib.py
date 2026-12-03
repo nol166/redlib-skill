@@ -50,8 +50,8 @@ def get(path: str) -> str:
 
     -g turns off curl's URL globbing, so [ ] { } in a path are sent as-is.
     """
-    cmd = ["curl", "-g", "-sS", "--fail", "-L", "--max-time", "30",
-           "-A", "redlib-cli", "--", BASE + path]
+    cmd = ["curl", "-g", "-sS", "-L", "--max-time", "30", "-A", "redlib-cli",
+           "-w", "\n%{http_code}", "--", BASE + path]
     # no -d/-F/-T/-X/--data*/--json/--upload-file: a plain URL is always a GET
     assert not any(a.startswith(("-d", "-F", "-T", "-X", "--data", "--json",
                                  "--form", "--upload", "--request"))
@@ -60,7 +60,31 @@ def get(path: str) -> str:
     if r.returncode:
         sys.exit(f"redlib: curl failed ({r.returncode}) for {BASE}: "
                  f"{r.stderr.decode().strip()}")
-    return r.stdout.decode("utf-8", "replace")
+    doc, _, code = r.stdout.decode("utf-8", "replace").rpartition("\n")
+    blocked = CHALLENGE.search(doc[:20000]) and 'class="post' not in doc
+    if blocked or code in ("403", "418", "429") and not _redlib_error(doc):
+        sys.exit(f"redlib: {BASE} answered HTTP {code} with a bot check: it "
+                 "blocks scripted clients. Use another instance or self-host.")
+    if not code.startswith("2"):
+        why = _redlib_error(doc) or "no error text"
+        sys.exit(f"redlib: {BASE} answered HTTP {code}: {why}")
+    return doc
+
+
+# Public instances often sit behind Anubis, go-away or Cloudflare, which a
+# script cannot pass. Say so instead of printing "no results".
+CHALLENGE = re.compile(r"anubis|go-away|Just a moment|cf-chl|captcha", re.I)
+
+
+def _redlib_error(doc):
+    """redlib's own error page: <title>Error: ...</title> and a detail line.
+    On public instances this is usually Reddit refusing or rate-limiting the
+    instance, not a problem with the request."""
+    title = _first(doc, r"<title>\s*Error:\s*(.*?)</title>")
+    if not title:
+        return ""
+    detail = txt(_first(doc, r'<p class="error_detail">(.*?)</p>'))
+    return txt(title) + (f". {detail}" if detail else "")
 
 
 def txt(s: str) -> str:
@@ -97,6 +121,25 @@ def comments(doc):
             author=txt(_first(b, r'class="comment_author[^"]*"[^>]*>(.*?)</a>')),
             body=txt(body.group(1)),
         )
+
+
+def post_head(doc, url):
+    """The post on its own page. Unlike a listing it is <div class="post
+    highlighted">, and the title is bare text in <h1 class="post_title">
+    after the flair anchor, not a /comments/ link."""
+    b = doc[doc.find('<div class="post highlighted"'):]
+    h1 = _first(b, r'<h1 class="post_title">(.*?)</h1>')
+    if not h1:
+        return None
+    return dict(
+        title=txt(re.sub(r'<a [^>]*class="post_flair".*?</a>', " ", h1, flags=re.S)),
+        url=url,
+        score=_first(b, r'class="post_score"[^>]*title="([^"]*)"'),
+        when=_first(b, r'class="created"[^>]*title="([^"]*)"'),
+        author=txt(_first(b, r'class="post_author[^"]*"[^>]*>(.*?)</a>')),
+        flair=txt(_first(h1, r'class="post_flair"[^>]*>(.*?)</a>')),
+        link=html.unescape(_first(b, r'<a id="post_url" href="([^"]*)"')),
+    )
 
 
 def selftext(doc):
@@ -160,7 +203,7 @@ def main():
 
     path = a.url if a.url.startswith("/") else urllib.parse.urlparse(a.url).path
     doc = get(path)
-    head = next(posts(doc), None)
+    head = post_head(doc, path)
     body = selftext(doc)
     cs = [c for c in comments(doc) if len(c["body"]) >= a.min_len]
     cs.sort(key=lambda c: -_num(c["score"]))
@@ -168,7 +211,11 @@ def main():
     if a.json:
         print(json.dumps({"post": head, "selftext": body, "comments": cs}, indent=2)); return
     if head:
-        print(f"# {head['title']}\n  {head['score']} pts | {head['ncom']} | {head['author']} | {head['when']}\n")
+        flair = f" [{head['flair']}]" if head["flair"] else ""
+        print(f"# {head['title']}{flair}\n  {head['score']} pts | {head['author']} | {head['when']}")
+        if head["link"]:
+            print(f"  link: {head['link']}")
+        print()
     if body:
         print(f"{body}\n")
     print(f"--- top {len(cs)} comments ---\n")

@@ -12,7 +12,7 @@ runtime check refuses any curl flag that would send a body or another method.
 
 ## Requirements
 
-- A running redlib instance
+- A redlib instance: your own, or a public one (see below)
 - Python 3.9+ (stdlib only) and `curl`
 
 ## Install
@@ -49,6 +49,26 @@ python3 redlib.py post https://www.reddit.com/r/LocalLLaMA/comments/<id>/<slug>/
 ```
 
 Add `--json` to any subcommand for machine-readable output.
+
+## Public instances
+
+It works with a public instance as long as that instance lets scripts in.
+Pick one from the [instance list](https://github.com/redlib-org/redlib-instances)
+and set its `https://` URL as above. On 2026-12-03, of nine listed instances:
+
+- 3 served feeds, search and posts;
+- 2 served feeds, but Reddit refused their search and post requests;
+- 4 sat behind a bot check (Anubis, go-away or Cloudflare) that blocks every
+  scripted client, this one included;
+- 1 did not answer.
+
+The script says which case you hit instead of printing "no results". A
+working public instance can stop working at any time when Reddit
+rate-limits it, so hosting your own is the reliable option. redlib is a
+single container.
+
+Please go easy on volunteer-run instances: this tool makes one request per
+command, so the load comes from how often your agent calls it.
 
 ## Why curl and not urllib
 

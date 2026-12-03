@@ -1,14 +1,15 @@
 ---
 name: redlib
-description: Search and read Reddit through the user's self-hosted redlib instance (a private Reddit frontend; address in REDLIB_URL or ~/.config/redlib/url). Use whenever Reddit would answer the question - hands-on reports on local LLMs, hardware, model quality, "is anyone else seeing this", or any topic where practitioner experience beats blog posts. Also use when the user says "check reddit", "redlib", or "what are people saying about X".
+description: Search and read Reddit through the user's redlib instance (a Reddit frontend; address in REDLIB_URL or ~/.config/redlib/url). Use whenever Reddit would answer the question - hands-on reports on local LLMs, hardware, model quality, "is anyone else seeing this", or any topic where practitioner experience beats blog posts. Also use when the user says "check reddit", "redlib", or "what are people saying about X".
 ---
 
 # redlib
 
-A self-hosted Reddit frontend, usually on the user's LAN over plain HTTP. Use
-the bundled script, **not** a built-in web fetch tool (WebFetch in Claude Code,
-`fetch_content` / `web_search` in pi): those upgrade to HTTPS and cannot reach
-a plain-HTTP LAN host.
+A Reddit frontend: the user's own instance (often a plain-HTTP LAN host) or
+a public one. Use the bundled script, **not** a built-in web fetch tool
+(WebFetch in Claude Code, `fetch_content` / `web_search` in pi): those upgrade
+to HTTPS and cannot reach a plain-HTTP LAN host, and the script parses the
+pages into posts and comments.
 
 The script finds the instance in `$REDLIB_URL`, else the first line of
 `~/.config/redlib/url`, else `http://localhost:8080`.
@@ -31,6 +32,10 @@ python3 <skill-dir>/redlib.py feed LocalLLaMA --sort new -n 20
 # read a post: OP text plus top comments by score
 python3 <skill-dir>/redlib.py post /r/LocalLLaMA/comments/1vp59eb/qwen38_much_thinking_for_nothing/
 ```
+
+If the script exits with an error, report it to the user as given: it says
+whether the instance is unreachable, sits behind a bot check, or had its
+request refused by Reddit. Do not switch to another instance on your own.
 
 `--json` on any subcommand for machine-readable output. `post` takes a redlib
 path or a full reddit.com URL. `--sort` accepts relevance/hot/top/new/comments
