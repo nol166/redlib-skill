@@ -18,18 +18,74 @@ DEFAULT_URL = "http://localhost:8080"  # redlib's own default port
 CONFIG = os.path.expanduser("~/.config/redlib/url")
 
 
-def base_url() -> str:
-    """Where the instance lives: $REDLIB_URL, else the first line of
-    ~/.config/redlib/url, else localhost:8080. The file is there because an
-    env var set in a shell profile does not reach every agent launch path."""
+def base_url_source():
+    """Where the instance lives, and where that came from: $REDLIB_URL, else
+    the first line of ~/.config/redlib/url, else localhost:8080. The file is
+    there because an env var set in a shell profile does not reach every agent
+    launch path."""
     url = os.environ.get("REDLIB_URL", "").strip()
-    if not url:
+    if url:
+        return url.rstrip("/"), "$REDLIB_URL"
+    try:
+        with open(CONFIG) as f:
+            url = f.readline().strip()
+    except OSError:
+        pass
+    if url:
+        return url.rstrip("/"), CONFIG
+    return DEFAULT_URL, "default"
+
+
+def base_url() -> str:
+    return base_url_source()[0]
+
+
+def clean_url(raw: str) -> str:
+    """An instance URL as pasted: scheme and host, maybe a port or a path
+    prefix. Query strings and fragments are dropped; anything else is refused
+    rather than written to the config file."""
+    raw = raw.strip().strip("'\"<>")
+    if raw and "://" not in raw:
+        raw = "https://" + raw
+    u = urllib.parse.urlsplit(raw)
+    if u.scheme not in ("http", "https") or not u.hostname or re.search(r"\s", raw):
+        raise ValueError(f"not an http(s) URL: {raw!r}")
+    return urllib.parse.urlunsplit((u.scheme, u.netloc, u.path.rstrip("/"), "", ""))
+
+
+def configure(raw, check=True):
+    """`config`: with a URL, check that it answers like redlib and save it to
+    ~/.config/redlib/url; without one, show what is in use."""
+    global BASE
+    if raw is None:
+        url, src = base_url_source()
+        print(f"instance: {url}\nfrom:     {src}")
+        if src == "default":
+            print(f"set one with: redlib.py config <url>  (saved to {CONFIG})")
+        return
+    try:
+        url = clean_url(raw)
+    except ValueError as e:
+        sys.exit(f"redlib: {e}")
+    if check:
+        BASE = url
         try:
-            with open(CONFIG) as f:
-                url = f.readline().strip()
-        except OSError:
-            pass
-    return (url or DEFAULT_URL).rstrip("/")
+            doc = get("/r/popular")
+        except SystemExit as e:
+            hint = ("" if "://" in raw else
+                    "; for a plain-HTTP instance, include http://")
+            sys.exit(f"{e.code}\nnot saved{hint} (--no-check saves it anyway)")
+        if 'class="post' not in doc:
+            sys.exit(f"redlib: {url} answered, but not with a redlib post "
+                     "listing; not saved (use --no-check to save it anyway)")
+    os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
+    with open(CONFIG, "w") as f:
+        f.write(url + "\n")
+    print(f"saved {url} to {CONFIG}" + ("" if check else " (not checked)"))
+    env = os.environ.get("REDLIB_URL", "").strip()
+    if env:
+        print(f"note: $REDLIB_URL is set ({env}) and takes precedence over "
+              "the file; unset it to use the saved URL")
 
 
 BASE = base_url()
@@ -180,7 +236,15 @@ def main():
 
     for x in (s, f, p):
         x.add_argument("--json", action="store_true")
+
+    c = sub.add_parser("config", help="save the instance URL, or show it")
+    c.add_argument("url", nargs="?", help="instance URL; omit to show the current one")
+    c.add_argument("--no-check", action="store_true",
+                   help="save without checking that the instance answers")
     a = ap.parse_args()
+
+    if a.cmd == "config":
+        configure(a.url, check=not a.no_check); return
 
     if a.cmd in ("search", "feed"):
         if a.cmd == "search":

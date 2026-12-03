@@ -2,8 +2,22 @@
   "name": "redlib-skill",
   "version": "1.0.0",
   "description": "Agent skill: search and read Reddit through a redlib instance (self-hosted or public). Read-only.",
-  "keywords": ["pi-package", "reddit", "redlib"],
+  "keywords": [
+    "pi-package",
+    "reddit",
+    "redlib"
+  ],
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/nol166/redlib-skill.git" },
-  "pi": { "skills": ["./skills"] }
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nol166/redlib-skill.git"
+  },
+  "pi": {
+    "skills": [
+      "./skills"
+    ],
+    "prompts": [
+      "./prompts/*.md"
+    ]
+  }
 }

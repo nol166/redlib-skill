@@ -48,19 +48,29 @@ ln -s ~/code/redlib-skill/skills/redlib ~/.pi/agent/skills/redlib   # pi
 
 ## Point it at your instance
 
-Tell it where your instance is, in either of these places (the environment
-variable wins):
+In Claude Code or pi, run `/redlib-config` with your instance's URL (or run
+it bare and paste the URL when asked):
 
-```bash
-mkdir -p ~/.config/redlib
-echo 'http://redlib.example.lan:8080' > ~/.config/redlib/url
-# or
-export REDLIB_URL=http://redlib.example.lan:8080
+```
+/redlib-config http://redlib.example.lan:8080
 ```
 
-With neither set, it uses `http://localhost:8080`. The file is the more
-reliable option: an environment variable set in a shell profile does not
-reach agents started from a desktop app or some terminal multiplexers.
+In Claude Code it may be listed as `/redlib:redlib-config`. It checks that
+the URL answers like redlib, then saves it to `~/.config/redlib/url`. Without
+an agent, or with a symlinked install, run the script instead:
+
+```bash
+python3 skills/redlib/redlib.py config http://redlib.example.lan:8080
+python3 skills/redlib/redlib.py config          # show the one in use
+```
+
+A URL with no scheme is taken as `https://`; write `http://` for a
+plain-HTTP instance. `--no-check` saves a URL without checking it.
+
+`REDLIB_URL`, if set, overrides the file. With neither, it uses
+`http://localhost:8080`. The file is the more reliable option: an
+environment variable set in a shell profile does not reach agents started
+from a desktop app or some terminal multiplexers.
 
 ## Use it directly
 

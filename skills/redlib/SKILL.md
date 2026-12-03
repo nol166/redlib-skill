@@ -36,6 +36,8 @@ python3 <skill-dir>/redlib.py post /r/LocalLLaMA/comments/1vp59eb/qwen38_much_th
 If the script exits with an error, report it to the user as given: it says
 whether the instance is unreachable, sits behind a bot check, or had its
 request refused by Reddit. Do not switch to another instance on your own.
+If no instance is set up (the script falls back to `localhost:8080` and cannot
+connect), tell the user to run `/redlib-config` with their instance URL.
 
 `--json` on any subcommand for machine-readable output. `post` takes a redlib
 path or a full reddit.com URL. `--sort` accepts relevance/hot/top/new/comments
